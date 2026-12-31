@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Project Pulse</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="dashboard" aria-labelledby="page-title">
+    <header class="dashboard-header">
+      <div>
+        <p class="eyebrow">Team overview</p>
+        <h1 id="page-title">Project Pulse</h1>
+        <p class="intro">A contributor-friendly view of what the team is shipping, what needs attention, and where to help next.</p>
+      </div>
+    </header>
+
+    <section aria-labelledby="projects-heading">
+      <h2 id="projects-heading">Current projects</h2>
+      <p id="loading-state" class="state" role="status">Loading project updates…</p>
+      <p id="error-state" class="state error" role="alert" hidden>Project updates could not be loaded. Please try again shortly.</p>
+      <p id="empty-state" class="state" hidden>No projects are available right now.</p>
+      <div id="project-grid" class="project-grid" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+      var grid = document.getElementById("project-grid");
+      var loading = document.getElementById("loading-state");
+      var error = document.getElementById("error-state");
+      var empty = document.getElementById("empty-state");
+
+      function text(value) {
+        return value === undefined || value === null || value === "" ? "Not provided" : String(value);
+      }
+
+      function detail(label, value) {
+        var wrapper = document.createElement("div");
+        var term = document.createElement("dt");
+        var description = document.createElement("dd");
+        term.textContent = label;
+        description.textContent = text(value);
+        wrapper.appendChild(term);
+        wrapper.appendChild(description);
+        return wrapper;
+      }
+
+      function renderProject(project) {
+        var card = document.createElement("article");
+        var top = document.createElement("div");
+        var title = document.createElement("h3");
+        var status = document.createElement("span");
+        var owner = document.createElement("p");
+        var details = document.createElement("dl");
+        card.className = "project-card";
+        top.className = "card-top";
+        title.textContent = text(project.name);
+        status.className = "badge";
+        status.textContent = "Status: " + text(project.status);
+        status.setAttribute("aria-label", "Status: " + text(project.status));
+        owner.className = "owner";
+        owner.textContent = "Owner: " + text(project.owner);
+        details.className = "details";
+        details.appendChild(detail("Recent activity", project.recentActivity));
+        details.appendChild(detail("Priority", project.priority));
+        if (project.summary !== undefined) details.appendChild(detail("Summary", project.summary));
+        top.appendChild(title);
+        top.appendChild(status);
+        card.appendChild(top);
+        card.appendChild(owner);
+        card.appendChild(details);
+        return card;
+      }
+
+      fetch("project-data.json")
+        .then(function (response) {
+          if (!response.ok) throw new Error("Project data request failed");
+          return response.json();
+        })
+        .then(function (data) {
+          loading.hidden = true;
+          if (!data || !Array.isArray(data.projects)) throw new Error("Project data has no projects array");
+          if (data.projects.length === 0) {
+            empty.hidden = false;
+            return;
+          }
+          data.projects.forEach(function (project) { grid.appendChild(renderProject(project)); });
+        })
+        .catch(function () {
+          loading.hidden = true;
+          error.hidden = false;
+        });
+    }());
+  </script>
+</body>
+</html>
